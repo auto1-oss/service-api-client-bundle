@@ -218,8 +218,8 @@ class RequestFactory implements RequestFactoryInterface, LoggerAwareInterface
 
             foreach ($reflectionProperty->getAttributes($attributeClass) as $attribute) {
                 $context = $attribute->newInstance();
-                $format = $context->getNormalizationContext()[DateTimeNormalizer::FORMAT_KEY]
-                    ?? $context->getContext()[DateTimeNormalizer::FORMAT_KEY]
+                $format = $this->readContextOption($context, 'normalizationContext')[DateTimeNormalizer::FORMAT_KEY]
+                    ?? $this->readContextOption($context, 'context')[DateTimeNormalizer::FORMAT_KEY]
                     ?? null;
 
                 if (is_string($format)) {
@@ -229,6 +229,15 @@ class RequestFactory implements RequestFactoryInterface, LoggerAwareInterface
         }
 
         return null;
+    }
+
+    private function readContextOption(object $context, string $option): array
+    {
+        if (property_exists($context, $option) && (new \ReflectionProperty($context, $option))->isPublic()) {
+            return $context->{$option};
+        }
+
+        return $context->{'get' . ucfirst($option)}();
     }
 
     private function getGetterMethodName(string $property): string
